@@ -11,6 +11,8 @@ trusted-public-keys = kadena-cache.local-1:8wj8JW8V9tmc5bgNNyPM18DYNA1ws3X/MChXh
 
 ## Restarting the Nix Daemon
 
+In older versions of Nix, instead of `substituters` and `trusted-public-keys`, use `binary-caches` and `binary-cache-public-keys` respectively.
+
 If you installed Nix in multi-user mode or are running an older version, you may need to restart nix-daemon to make your `nix.conf` changes take effect.  To figure out whether Nix is running in multi-user or single-user mode run this command:
 
 ```
