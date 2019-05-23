@@ -2,6 +2,20 @@
 
 Go to https://nixos.org/nix/, click the "Get Nix" link, and follow the instructions.
 
+When this is finished, you need to add the following line to your shell startup file:
+
+```
+. $HOME/.nix-profile/etc/profile.d/nix.sh
+```
+
+If you are using macOS and don't know how to do this, you are probably using the bash shell running this command should add it properly:
+
+```
+echo ". $HOME/.nix-profile/etc/profile.d/nix.sh" >> ~/.bash_profile
+```
+
+If you are using a different shell, change `.bash_profile` to the appropriate startup script for your shell.
+
 After you have installed nix, if the /etc/nix directory does not exist, create it (as root).  Then put the following lines in your /etc/nix/nix.conf file:
 
 ```
@@ -36,3 +50,4 @@ On Linux:
 ```
 sudo systemctl restart nix-daemon.service
 ```
+
