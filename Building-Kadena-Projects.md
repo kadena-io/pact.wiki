@@ -1,0 +1,36 @@
+# Building With Nix
+
+Go to https://nixos.org/nix/, click the "Get Nix" link, and follow the instructions.
+
+After you have installed nix, if the /etc/nix directory does not exist, create it (as root).  Then put the following lines in your /etc/nix/nix.conf file:
+
+```
+substituters = http://nixcache.kadena.io https://nixcache.reflex-frp.org https://cache.nixos.org/
+trusted-public-keys = kadena-cache.local-1:8wj8JW8V9tmc5bgNNyPM18DYNA1ws3X/MChXh1AQy/Q= ryantrinkle.com-1:JJiAKaRv9mWgpVAz8dwewnZe0AzzEAzPkagE9SP5NWI= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+```
+
+## Restarting the Nix Daemon
+
+If you installed Nix in multi-user mode or are running an older version, you may need to restart nix-daemon to make your `nix.conf` changes take effect.  To figure out whether Nix is running in multi-user or single-user mode run this command:
+
+```
+ps aux | grep nix-daemon
+```
+
+If you see only one line (the grep command that you just ran), then you are
+using single-user mode and you don't have to do anything else. If you see a
+nix-daemon line, then you are using multi-user mode and you need to restart the
+nix daemon.  Do this as follows.
+
+On Mac:
+
+```
+sudo launchctl stop org.nixos.nix-daemon
+sudo launchctl start org.nixos.nix-daemon
+```
+
+On Linux:
+
+```
+sudo systemctl restart nix-daemon.service
+```
