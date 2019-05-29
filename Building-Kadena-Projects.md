@@ -51,3 +51,19 @@ On Linux:
 sudo systemctl restart nix-daemon.service
 ```
 
+## Building
+
+Once you've done this, run the following from the project directory that you
+cloned:
+
+```
+nix-build
+```
+
+If you installed everything properly, you should see a bunch of lines that say
+`copying path...` which tells you that pre-built artifacts are being
+successfully downloaded from the cache. This process should take no more than
+10-15 minutes on a reasonably fast internet connection. If it takes
+substantially longer than that, you probably made a mistake in the above Nix
+setup.
+
