@@ -12,6 +12,7 @@ For _managed_ capability *mc*, it has all the features of *c*, plus it can decom
 <b>mc :: (d, P<sub>F</sub>) = (P<sub>B</sub>, g, m, C<sub>I</sub>)</b>
 </div>
 
+
 ### Unified definition
 
 In practice, managed capabilities are uniform with standard capabilities with only the presence of *m* to differentiate them, with the operational suggestion that *m* should _match_ on 
@@ -43,5 +44,30 @@ The `defcap` construction operates as a constructor of a capability reference *c
 
 As such, *g* has the same shape as Pact's operation `enforce-guard :: guard -> E -> Either Error ()`. We remark that *g* is therefore "both an enforcement and definintion of a guard".
 
+### Capability slots
 
+Capabilities are collected in _slots_, which are _scoped_ to indicate their operational semantics. The slot *s* stores the reference *c\* d*, scope *o*, and any composed capability slots *S<sub>I</sub>*.
 
+<div align="center">
+<b>s = (o &isin; {Managed|Stack|Composed}, c* d, S<sub>I</sub>)</b>
+</div>
+
+#### Managed scope
+
+Managed capabilities are said to be "installed" as they can only be constructed and evaluated once. They are mutated by *m* when code requests a capability of matching domain *d*, described later.
+
+#### Stack scope
+
+Stack capabilities are said to be "acquired" by user code, and are scoped by the call-stack at acquisition time. 
+
+#### Composed scope
+
+A composed capability inherits the scope of the parent capability and "lives in" the parent's slot. 
+
+### Runtime capability slot representation
+
+The capability runtime *r* stores two sets of capability slots: Managed and Stack. 
+
+<div align="center">
+<b>r = (s<sub>M</sub>,s<sub>S</sub>)</b>
+</div>
