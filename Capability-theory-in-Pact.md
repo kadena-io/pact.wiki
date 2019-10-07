@@ -22,9 +22,12 @@ In practice, managed capabilities are uniform with standard capabilities with on
 </div>
 
 ### `defcap` as constructor and predicate
+
+The `defcap` special form plays two roles: it resembles a standard `defun` with a name, arguments and a body, which serves to implement the guard function *g*, but it also specifies a "capability reference" that uniquely identifies some inhabitant of *d* parameterized by *P*.
+
 #### Capability reference constructor
 
-The `defcap` construction operates as type constructor of a capability reference *c\* d*:
+The `defcap` construction operates as a constructor of a capability reference *c\* d*:
 
 <div align="center">
 <b>P -> Maybe m -> c* d</b>
@@ -32,13 +35,13 @@ The `defcap` construction operates as type constructor of a capability reference
 
 #### Definition of *g*
 
-`defcap` also operates as a lambda definition of guard/predicate *g* operating on environment E:
+`defcap` also defines the lambda function *g* operating on environment E. In addition to validating whatever is directly required to acquire the capability, it can "compose" or import other capabilities *C<sub>I</sub>*. Lastly it is _pure_ in that it cannot update database state.
 
 <div align="center">
-<b>g :: P -> E -> Either Error ()</b>
+<b>g :: P -> E -> Either Error C<sub>I</sub></b>
 </div>
 
-As such, *g* has the same shape as Pact's operation `enforce-guard :: guard -> E -> Either Error ()`. 
+As such, *g* has the same shape as Pact's operation `enforce-guard :: guard -> E -> Either Error ()`. We remark that *g* is therefore "both an enforcement and definintion of a guard".
 
-### Manager function m
+
 
