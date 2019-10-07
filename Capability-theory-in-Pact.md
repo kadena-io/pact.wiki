@@ -66,14 +66,22 @@ Stack capabilities are said to be "acquired" by user code, and are scoped by the
 
 #### _Composed_ scope
 
-A composed capability inherits the scope of the parent capability and "lives in" the parent's slot. 
+A composed capability inherits the scope of the parent capability and "lives in" the parent's slot.
+
+### Manager function _m_
+
+For a given domain _d_, the manager function takes the parameters of a managed capability *P<sub>M</sub>* and those of a requested stack capability *P<sub>S</sub>*, which on success returns updated params for the managed capability *P'<sub>M</sub>*:
+
+<div align="center">
+<b>m :: P<sub>M</sub> -> P<sub>S</sub> -> Either Error P'<sub>M</sub></b>
+</div>
 
 ### Signer/witness capability map
 
-Signers/witnesses are associated with capability references as a map from the witness to the associated capability references.
+Signers/witnesses are associated with capability references as a map _W_ from the witness to the associated capability references. 
 
 <div align="center">
-<b>w -> C<sub>w</sub>
+<b>W = w -> C<sub>w</sub>
 </div>
 
 
