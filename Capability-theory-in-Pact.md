@@ -39,7 +39,7 @@ The `defcap` construction operates as a constructor of a capability reference *c
 
 <div align="center">
 <b>g :: P -> E -> Either Error C<sub>I</sub></b>
-</div>
+</div><p>
 
 As such, *g* has the same shape as Pact's operation `enforce-guard :: guard -> E -> Either Error ()`. We remark that *g* is therefore "both an enforcement and definintion of a guard".
 
