@@ -1,3 +1,5 @@
+## Definitions
+
 ### Standard capability definition
 Definition of standard capability *sc* of domain *d*, which is the name of the `defcap` whose parameters are *P* and defines the predicate/"guard" function *g*, which can compose/"import" other capabilities *C<sub>I</sub>*. 
 
@@ -13,14 +15,16 @@ For _managed_ capability *mc*, it has all the features of *c*, plus it can decom
 </div>
 
 
-### Unified definition
+### Unified capability definition
 
 In practice, managed capabilities are uniform with standard capabilities with only the presence of *m* to differentiate them, with the operational suggestion that *m* should _match_ on 
 *P<sub>F</sub>* and _compute_ on *P<sub>B</sub>*. Thus a unified definition would be:
 
 <div align="center">
 <b>c :: d = (P, g, Maybe m, C<sub>I</sub>)</b>
-</div>
+</div><p>
+
+where, if *m* is populated, the capability is considered "managed".
 
 ### `defcap` as constructor and predicate
 
@@ -52,22 +56,91 @@ Capabilities are collected in _slots_, which are _scoped_ to indicate their oper
 <b>s = (o &isin; {Managed|Stack|Composed}, c* d, S<sub>I</sub>)</b>
 </div>
 
-#### Managed scope
+#### _Managed_ scope
 
 Managed capabilities are said to be "installed" as they can only be constructed and evaluated once. They are mutated by *m* when code requests a capability of matching domain *d*, described later.
 
-#### Stack scope
+#### _Stack_ scope
 
 Stack capabilities are said to be "acquired" by user code, and are scoped by the call-stack at acquisition time. 
 
-#### Composed scope
+#### _Composed_ scope
 
 A composed capability inherits the scope of the parent capability and "lives in" the parent's slot. 
 
-### Runtime capability slot representation
+### Signer/witness capability map
 
-The capability runtime *r* stores two sets of capability slots: Managed and Stack. 
+Signers/witnesses are associated with capability references as a map from the witness to the associated capability references.
 
 <div align="center">
-<b>r = (s<sub>M</sub>,s<sub>S</sub>)</b>
+<b>w -> C<sub>w</sub>
 </div>
+
+
+### Runtime state *R*
+
+The runtime *R* stores two sets of capability slots, Managed and Stack, as well as the list of signer witnesses W.
+
+<div align="center">
+<b>R = (s<sub>M</sub>, s<sub>S</sub>, W)</b>
+</div>
+
+# Operational semantics
+
+## Installation of managed capabilities
+
+Managed capabilities are said to be _installed_ by one of two mechanisms: `install-capability` or automatically when specified in *W*. Only managed capabilities can be installed. 
+
+### Construct reference *c\*<sub>M</sub> d*.
+
+Reference *c\*<sub>M</sub> d* is either specified in the `install-capability` call or already constructed in *W*.
+
+### Test for already installed -> no action
+
+If a slot with *c\*<sub>M</sub> d* is already in S<sub>M</sub>, no further action is taken. TODO: this should maybe be an error.
+
+### Not installed -> run *g*.
+
+Newly-installed references execute *g* to validate install. 
+
+### Successful install.
+A new slot containing *c\*<sub>M</sub> d* is added to S<sub>M</sub>.
+
+## Acquisition of stack-scoped capabilities
+
+The `with-capability` special form attempts to acquire a stack-scoped capability, which upon success executes
+a contained body form.
+
+### Construct reference.
+
+The first argument of `with-capability` applies the `defcap` as a constructor to create reference *c<sub>S</sub>\* d*. 
+
+### Test for already acquired -> no action
+
+If a slot with *c\*<sub>S</sub> d* is already in S<sub>S</sub>, control returns to the body form with no action.
+
+### Not acquired -> test managed
+
+S<sub>M</sub> is scanned for any managed slots for references of the same domain *d*. For each, the associated manager function *m* is executed. The first to succeed wins. Order of execution is the natural order of the capability references.
+
+NB: Ideally, it should be tested for an exact match on *(d, P<sub>F</sub>)* as only one match should be possible, and that one *m* function executed. 
+
+### Execution of manager function *m*
+
+For the installed capability *c<sub>M</sub>\* d*, and the requested stack capability to acquire *c<sub>S</sub>\* d*, the manager function is invoked, which upon success produces *c'<sub>M</sub>\* d*. 
+
+### Success: update of slot *c<sub>M</sub>\* d*
+
+The slot for *c<sub>M</sub>\* d* is replaced with the *c'<sub>M</sub>\* d* result from the manager function.
+
+### Failure: acquire fails
+
+In a situation where a capability slot of matching domain *d* was found but none succeeded, the acquire operation fails.
+
+### No match: run *g*
+
+If no managed slot was found of domain *d*, *g* is executed to validate acquisition.
+
+### Successful acquire.
+A new slot containing *c\*<sub>S</sub> d* is added to S<sub>S</sub>.
+
