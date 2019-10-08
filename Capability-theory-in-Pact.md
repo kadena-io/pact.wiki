@@ -1,13 +1,13 @@
 ## Definitions
 
-### Standard capability definition
+### "Standard" capability
 Definition of standard capability *sc* of domain *d*, which is the name of the `defcap` whose parameters are *P* and defines the predicate/"guard" function *g*, which can compose/"import" other capabilities *C<sub>I</sub>*. 
 
 <div align="center">
 <b>sc :: d = (P, g, C<sub>I</sub>)</b>
 </div>
 
-### Managed capability definition
+### "Managed" capability 
 For _managed_ capability *mc*, it has all the features of *c*, plus it can decompose *P* into _free_ or "identifying" variables that further inform its type, and _bound_ or "quantifying" variables that are computed in the manager function *m*:
 
 <div align="center">
@@ -98,7 +98,7 @@ The runtime *R* stores two sets of capability slots, Managed and Acquired, as we
 
 # Operational semantics
 
-## Installation of managed capabilities
+## Installation of managed capabilities: `install-capability`
 
 Managed capabilities are said to be _installed_ by one of two mechanisms: `install-capability` or automatically when specified in *W*. Only managed capabilities can be installed, so non-managed capabilities in _W_ are ignored.
 
@@ -124,7 +124,7 @@ A new slot containing *c\*<sub>M</sub> d* is added to _S<sub>M</sub>_.
 ### Lifecycle of Managed capability
 Managed capability stays in _S<sub>M</sub>_ for the entire transaction, although it mutates per the manager function.
 
-## Acquisition of stack-scoped capabilities
+## Acquisition of stack-scoped capabilities: `with-capability`
 
 The `with-capability` special form attempts to acquire a stack-scoped or _acquired_ capability, which upon success executes
 a contained body form.
@@ -167,7 +167,7 @@ If *m* or *g* succeeds, a new slot containing *c\*<sub>A</sub> d* is added to S<
 ### Lifecycle of Acquired capability
 Once the body of `with-capability` terminates, the slot for *c\*<sub>A</sub> d* is popped off of _S<sub>A</sub>_ and terminates, along with any composed capabilities in _S<sub>I</sub>_.
 
-## Import of composed capabilities
+## Import of composed capabilities: `compose-capability`
 
 Import, via `compose-capability` can only occur in *g*, so there is always a "parent" capability slot ready to receive the capability in _C<sub>I</sub>_.
 
@@ -186,7 +186,7 @@ Install *c<sub>I</sub>\* d* parent _C<sub>I</sub>_.
 
 Composed capabilities go out of scope/terminate with their parent capability.
 
-## Testing/requiring capabilities
+## Testing capabilities: `require-capability`
 
 `require-capability` looks for specified reference _c<sub>R</sub>* d_ in _S<sub>A</sub>_, including any composed capabilities. As such it does not modify _R_ so is safe to use anywhere.
 
@@ -201,3 +201,5 @@ A witness _w_ that finds any capability _c*_ in scope causes the removal of _c*_
 This reflects that installed capabilities are "only installed once" which is true as matching acquired capabilities no longer need to test any guards. 
 
 NB for acquire-only (un-managed) capabilities, this has an inconsistent effect if guards vary in type in *g*. When executed on a keyset guard, *g* will have "just once" semantics, but on a non-keyset guard, the capability can be acquired repeatedly. The nature of acquired guards is their un-managed-ness, and this imposes management but only when keysets are used. TODO fix, either make only managed matches have "just once", or stop tracking matches altogether and let other mechanics of capability install and acquire achieve the desired effects.
+
+## Module admin capability TODO
