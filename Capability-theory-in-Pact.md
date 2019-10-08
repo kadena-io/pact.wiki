@@ -81,16 +81,16 @@ NB the ideal presentation is _P<sub>M</sub><sup>B</sup> -> P<sub>S</sub><sup>B</
 
 ### Signer/witness capability map
 
-Signers/witnesses are associated with capability references as a map _W_ from the witness _w_ to the associated capability references _C<sub>w</sub>_. Additionally, this implies that the witness _w_ is only "visible" to keyset guards when a capability in _C<sub>w</sub>_ is "available", which is defined further below.
+Signers/witnesses are associated with capability references as a map _W_ from the witness _w_ to the associated capability references _C*<sub>w</sub>_. 
 
 <div align="center">
-<b>W = w -> C<sub>w</sub>
+<b>W = w -> C*<sub>w</sub>
 </div>
 
 
 ### Runtime state *R*
 
-The runtime *R* stores two sets of capability slots, Managed and Acquired, as well as the list of signer witnesses W.
+The runtime *R* stores two sets of capability slots, Managed and Acquired, as well as the list of signer witnesses W. Note that the acquired operates as a stack, with "push" and "pop" operations.
 
 <div align="center">
 <b>R = (S<sub>M</sub>, S<sub>A</sub>, W)</b>
@@ -112,12 +112,17 @@ If a slot with *c\*<sub>M</sub> d* is already in _S<sub>M</sub>_, no further act
 
 NB: consider if this should be an error. Semantics of managed capabilities strongly suggest that once a capability is installed, it should not be re-installable. Cf against signature-capability elimination to see if this is necessary with a tighter semantic here.
 
+NB: Mutated capabilities in _S<sub>M</sub>_ will no longer match this test, meaning that once "used", a managed capability can be re-installed, which violates the intention of a managed capability which is to stay in scope the entire transaction. TODO FIXME
+
 ### Not installed -> run *g*.
 
-Newly-installed references execute *g* to validate install. 
+Newly-installed references execute *g* to validate install. Composed capabilities are added to S<sub>I</sub> as normal, but are not "manageable" themselves.
 
 ### Successful install.
 A new slot containing *c\*<sub>M</sub> d* is added to _S<sub>M</sub>_.
+
+### Lifecycle of Managed capability
+Managed capability stays in _S<sub>M</sub>_ for the entire transaction, although it mutates per the manager function.
 
 ## Acquisition of stack-scoped capabilities
 
@@ -144,7 +149,7 @@ For the installed capability *c<sub>M</sub>\* d*, and the requested stack capabi
 
 ### Success: update of slot *c<sub>M</sub>\* d*
 
-The slot for *c<sub>M</sub>\* d* is replaced with the *c'<sub>M</sub>\* d* result from the manager function.
+The slot for *c<sub>M</sub>\* d* is replaced with the *c'<sub>M</sub>\* d* result from the manager function. Composed capabilities (_S<sub>I</sub>_) in *c<sub>M</sub>\* d* are "copied" into _S<sub>I</sub>_ in the requested capability slot. 
 
 ### Failure: acquire fails
 
@@ -154,8 +159,13 @@ In a situation where a capability slot of matching domain *d* was found but none
 
 If no managed slot was found of domain *d*, *g* is executed to validate acquisition.
 
+NB: if *d* is for a managed capability, not finding a managed match should result in acquisition failure. TODO
+
 ### Successful acquire.
 If *m* or *g* succeeds, a new slot containing *c\*<sub>A</sub> d* is added to S<sub>A</sub>, and the body is executed.
+
+### Lifecycle of Acquired capability
+Once the body of `with-capability` terminates, the slot for *c\*<sub>A</sub> d* is popped off of _S<sub>A</sub>_ and terminates, along with any composed capabilities in _S<sub>I</sub>_.
 
 ## Import of composed capabilities
 
@@ -165,6 +175,29 @@ Import, via `compose-capability` can only occur in *g*, so there is always a "pa
 
 The first argument of `compose-capability` applies the `defcap` as a constructor to create reference *c<sub>I</sub>\* d*. 
 
-### Check 
+### Run identically as for an acquired capability
 
+The procedure from here on out is identical to a stack/acquired capability, with the exception that on success no body form is executed, and failure causes the parent to fail as well.
 
+### Successful compose
+Install *c<sub>I</sub>\* d* parent _C<sub>I</sub>_.
+
+### Lifecycle of composed capabilities.
+
+Composed capabilities go out of scope/terminate with their parent capability.
+
+## Testing/requiring capabilities
+
+`require-capability` looks for specified reference _c<sub>R</sub>* d_ in _S<sub>A</sub>_, including any composed capabilities. As such it does not modify _R_ so is safe to use anywhere.
+
+## Signature/Witness capabilities
+
+### Filtering keys from `enforce-keyset`
+When `enforce-keyset` is invoked, matching signer witnesses are included if and only if a capability in _C*<sub>W</sub>_ is "in scope", which is anywhere in _S<sub>M</sub>_ or _S<sub>A</sub>_ including all composed capabilities, as well as any "pending" capabilities "coming into scope". 
+
+### "Just-once" semantics.
+A witness _w_ that finds any capability _c*_ in scope causes the removal of _c*_ from _C*<sub>w</sub>_, with the effect that the next call to `enforce-keyset` will not find _c*_ in scope again, and will therefore fail to match, such that if no match is found against some other capability in _C*<sub>w</sub>_, the acquire will fail.
+
+This reflects that installed capabilities are "only installed once" which is true as matching acquired capabilities no longer need to test any guards. 
+
+NB for acquire-only (un-managed) capabilities, this has an inconsistent effect if guards vary in type in *g*. When executed on a keyset guard, *g* will have "just once" semantics, but on a non-keyset guard, the capability can be acquired repeatedly. The nature of acquired guards is their un-managed-ness, and this imposes management but only when keysets are used. TODO fix, either make only managed matches have "just once", or stop tracking matches altogether and let other mechanics of capability install and acquire achieve the desired effects.
