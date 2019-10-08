@@ -90,11 +90,23 @@ Signers/witnesses are associated with capability references as a map _W_ from th
 
 ### Runtime state *R*
 
-The runtime *R* stores two sets of capability slots, Managed and Acquired, as well as the list of signer witnesses W. Note that the acquired operates as a stack, with "push" and "pop" operations.
+The runtime *R* stores two sets of capability slots, Managed (_S<sub>M</sub>_) and Acquired (_S<sub>A</sub>_), as well as the map of signer witnesses W. Note that the acquired operates as a stack, with "push" and "pop" operations.
 
 <div align="center">
 <b>R = (S<sub>M</sub>, S<sub>A</sub>, W)</b>
 </div>
+
+### Acquired Capability Stack _S<sub>A</sub>_
+
+_S<sub>A</sub>_ operates as a stack in keeping with the callstack-scope of `with-capability`. 
+
+Operationally, it also accumulates _pending_ capabilities as a stack, to properly handle nested composition, and secure in Pact's terminating design that a failure means the stack being slightly inaccurate during capability acquisition is of no consequence. 
+
+Post-validation, the stack is pruned as needed: 
+
+- composed are popped and installed into parent _S<sub>I</sub>_; 
+- managed are popped and inserted into _S<sub>M</sub>_;
+- acquired are left on the stack. After body is executed, the stack is blindly popped. 
 
 # Operational semantics
 
