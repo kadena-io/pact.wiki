@@ -62,11 +62,11 @@ Managed capabilities are said to be "installed" as they can only be constructed 
 
 #### _Stack_ scope
 
-Stack capabilities are said to be "acquired" by user code, and are scoped by the call-stack at acquisition time. 
+Stack capabilities are said to be "acquired" by user code, and are scoped/managed by the call-stack at acquisition time. 
 
 #### _Composed_ scope
 
-A composed capability inherits the scope of the parent capability and "lives in" the parent's slot.
+A composed capability inherits the scope of the composing/parent capability and its slot inhabits parent _C<sub>I</sub>_.
 
 ### Manager function _m_
 
@@ -76,7 +76,7 @@ For a given domain _d_, the manager function takes the parameters of a managed c
 <b>m :: P<sub>M</sub> -> P<sub>S</sub> -> Either Error P'<sub>M</sub></b>
 </div><p>
 
-NB the ideal presentation is _P<sub>M</sub><sup>B<s/up> -> P<sub>S</sub><sup>B</sup> -> Either Error P'<sub>M</sub><sup>B</sup>_, where match has occurred on the free parameters.
+NB the ideal presentation is _P<sub>M</sub><sup>B</sup> -> P<sub>S</sub><sup>B</sup> -> Either Error P'<sub>M</sub><sup>B</sup>_, where match has occurred on the free parameters.
 
 
 ### Signer/witness capability map
@@ -108,7 +108,9 @@ Reference *c\*<sub>M</sub> d* is either specified in the `install-capability` ca
 
 ### Test for already installed -> no action
 
-If a slot with *c\*<sub>M</sub> d* is already in _S<sub>M</sub>_, no further action is taken. NB: consider if this should be an error.
+If a slot with *c\*<sub>M</sub> d* is already in _S<sub>M</sub>_, no further action is taken. 
+
+NB: consider if this should be an error. Semantics of managed capabilities strongly suggest that once a capability is installed, it should not be re-installable. Cf against signature-capability elimination to see if this is necessary with a tighter semantic here.
 
 ### Not installed -> run *g*.
 
@@ -154,4 +156,15 @@ If no managed slot was found of domain *d*, *g* is executed to validate acquisit
 
 ### Successful acquire.
 If *m* or *g* succeeds, a new slot containing *c\*<sub>A</sub> d* is added to S<sub>A</sub>, and the body is executed.
+
+## Import of composed capabilities
+
+Import, via `compose-capability` can only occur in *g*, so there is always a "parent" capability slot ready to receive the capability in _C<sub>I</sub>_.
+
+### Construct reference.
+
+The first argument of `compose-capability` applies the `defcap` as a constructor to create reference *c<sub>I</sub>\* d*. 
+
+### Check 
+
 
