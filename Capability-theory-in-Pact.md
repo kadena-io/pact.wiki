@@ -14,21 +14,33 @@ For _managed_ capability *mc*, it has all the features of *c*, plus it can decom
 <b>mc :: (d, P<sub>F</sub>) = (P<sub>B</sub>, g, m, C<sub>I</sub>)</b>
 </div>
 
+### Module admin capability
+
+"Module admin" describes a privilege escalation that is specified by the module declaration itself, either as **keyset-based** or **governance-based**, the latter requiring specification of a `defcap` to guard module upgrade.
+
+Module admin capability _mm_ has a special type _a_, is parameterized by the module name _n_, cannot be managed, allows composition, and specifies either guard function g or keyset k.
+
+<div align="center">
+<b>mm :: a = (n, Either g k, C<sub>I</sub>)</b>
+</div>
 
 ### Unified capability definition
 
 In practice, managed capabilities are uniform with standard capabilities with only the presence of *m* to differentiate them, with the operational suggestion that *m* should _match_ on 
-*P<sub>F</sub>* and _compute_ on *P<sub>B</sub>*. Thus a unified definition would be:
+*P<sub>F</sub>* and _compute_ on *P<sub>B</sub>*. Module admin remains its own subtype.
 
 <div align="center">
-<b>c :: d = (P, g, Maybe m, C<sub>I</sub>)</b>
+<b>c :: d = (P, g, Maybe m, C<sub>I</sub>)</b><br>
+<b>c :: a = (n, g, C<sub>I</sub>)</b>
 </div><p>
 
-where, if *m* is populated, the capability is considered "managed".
+If _m_ is populated in _c d_, the capability is considered "managed".
 
 ### `defcap` as constructor and predicate
 
 The `defcap` special form plays two roles: it resembles a standard `defun` with a name, arguments and a body, which serves to implement the guard function *g*, but it also specifies a "capability reference" that uniquely identifies some inhabitant of *d* parameterized by *P*.
+
+When a `defcap` is used for module governance, it specifies *g* only, as the module name _n_ is inferred.
 
 #### Capability reference constructor
 
@@ -90,10 +102,10 @@ Signers/witnesses are associated with capability references as a map _W_ from th
 
 ### Runtime state *R*
 
-The runtime *R* stores two sets of capability slots, Managed (_S<sub>M</sub>_) and Acquired (_S<sub>A</sub>_), as well as the map of signer witnesses W. Note that the acquired operates as a stack, with "push" and "pop" operations.
+The runtime *R* stores two sets of capability slots, Managed (_S<sub>M</sub>_) and Acquired (_S<sub>A</sub>_),  the map of signer witnesses _W_, and a collection to track "seen" managed capabilities _C*<sub>M</sub>. 
 
 <div align="center">
-<b>R = (S<sub>M</sub>, S<sub>A</sub>, W)</b>
+<b>R = (S<sub>M</sub>, S<sub>A</sub>, W, C*<sub>M</sub>)</b>
 </div>
 
 ### Acquired Capability Stack _S<sub>A</sub>_
@@ -120,13 +132,12 @@ Reference *c\*<sub>M</sub> d* is either specified in the `install-capability` ca
 
 ### Test for already installed -> no action
 
-If a slot with *c\*<sub>M</sub> d* is already in _S<sub>M</sub>_, no further action is taken. 
+Managed capabilities are tracked in runtime _C*<sub>M</sub>_ with their initially-installed parameterizations to prevent duplicate installs. If this is found, no action is taken.
 
-NB: consider if this should be an error. Semantics of managed capabilities strongly suggest that once a capability is installed, it should not be re-installable. Cf against signature-capability elimination to see if this is necessary with a tighter semantic here.
 
-NB: Mutated capabilities in _S<sub>M</sub>_ will no longer match this test, meaning that once "used", a managed capability can be re-installed, which violates the intention of a managed capability which is to stay in scope the entire transaction. TODO FIXME
+### Not installed -> track, run *g*.
 
-### Not installed -> run *g*.
+*c\*<sub>M</sub> d* is added to _C*<sub>M</sub>_ for dupe install tracking.
 
 Newly-installed references execute *g* to validate install. Composed capabilities are added to S<sub>I</sub> as normal, but are not "manageable" themselves.
 
@@ -134,7 +145,7 @@ Newly-installed references execute *g* to validate install. Composed capabilitie
 A new slot containing *c\*<sub>M</sub> d* is added to _S<sub>M</sub>_.
 
 ### Lifecycle of Managed capability
-Managed capability stays in _S<sub>M</sub>_ for the entire transaction, although it mutates per the manager function.
+Managed capability stays in _S<sub>M</sub>_ for the entire transaction, although it mutates per the manager function. The tracked reference in _C*<sub>M</sub>_ is never mutated.
 
 ## Acquisition of stack-scoped capabilities: `with-capability`
 
@@ -200,18 +211,41 @@ Composed capabilities go out of scope/terminate with their parent capability.
 
 ## Testing capabilities: `require-capability`
 
-`require-capability` looks for specified reference _c<sub>R</sub>* d_ in _S<sub>A</sub>_, including any composed capabilities. As such it does not modify _R_ so is safe to use anywhere.
+`require-capability` looks for specified reference _c<sub>R</sub>* d_ in _S<sub>A</sub>_, including any composed capabilities. As such it does not modify _R_ so is safe to use anywhere. Also, it does _not_ check _S<sub>M</sub>_, which means that acquired capabilities are the only actual "enforcement" mechanism, as possibly managed by caps in _S<sub>M</sub>_.
 
 ## Signature/Witness capabilities
 
 ### Filtering keys from `enforce-keyset`
 When `enforce-keyset` is invoked, matching signer witnesses are included if and only if a capability in _C*<sub>W</sub>_ is "in scope", which is anywhere in _S<sub>M</sub>_ or _S<sub>A</sub>_ including all composed capabilities, as well as any "pending" capabilities "coming into scope". 
 
-### "Just-once" semantics.
-A witness _w_ that finds any capability _c*_ in scope causes the removal of _c*_ from _C*<sub>w</sub>_, with the effect that the next call to `enforce-keyset` will not find _c*_ in scope again, and will therefore fail to match, such that if no match is found against some other capability in _C*<sub>w</sub>_, the acquire will fail.
+Note that since managed capabilities can only be installed once, those installed by dint of being in _W_ are only validated against specified witnesses in _W_ once. Thus, specifying a managed capability for _w_ ensures that _w_ will only be "used once".
 
-This reflects that installed capabilities are "only installed once" which is true as matching acquired capabilities no longer need to test any guards. 
+## Module admin capability
 
-NB for acquire-only (un-managed) capabilities, this has an inconsistent effect if guards vary in type in *g*. When executed on a keyset guard, *g* will have "just once" semantics, but on a non-keyset guard, the capability can be acquired repeatedly. The nature of acquired guards is their un-managed-ness, and this imposes management but only when keysets are used. TODO fix, either make only managed matches have "just once", or stop tracking matches altogether and let other mechanics of capability install and acquire achieve the desired effects.
+A module admin capability  _m a_ is an **automatically acquired and managed** capability such that acquisition results in automatic install and the capability effectively remains in scope for the rest of the transaction.
 
-## Module admin capability TODO
+### Automatic acquisition
+
+Module admin is automatic in the following scenarios:
+
+- Module upgrade.
+- Direct access to module tables.
+- Invocation of a module guard outside of module code.
+
+### Manual acquistion/require impossible
+
+Currently there is no way to manually acquire module admin. Whether the mechanism is keyset or cap-based governance, while it is possible to **replicate** governance in a separate capability, it is currently impossible to **directly reference** module admin in code.
+
+### Automatic management
+
+Management of module admin simply allows the capability to come into scope anytime after first acquisition.
+
+### Rationale for "sticky" acquisition
+
+Given the extreme power of module admin, it appears alarming that its scope is so lenient. However the rationale is to give module administrators the most power to perform tasks like data migration and threat mitigation, namely by directly accessing database tables outside of module code. Also, module governance is potentially expensive to grant, as in decentralized cases involving tallying votes in the database, so not making this grant sticky can result in prohibitive performance or gas usage by re-acquiring the capability.
+
+Any attempt to allow extra-module code to have a mechanism to acquire module admin manually makes it possible for third-party code to do so as well. Conversely, requiring all administrator code to reside in the module burdens the module author with properly securing those functions with module admin, which as noted above is impossible currently, requiring duplicate methods.
+
+We note that third-party exploits of module admin are very hard to pull off, and indeed can only happen if the admin transaction calls into third-party code which is ready to enact the exploit (which would fail in any normal transaction and draw attention to itself, as there is no way to detect that module admin is acquired).
+
+Finally, this firmly sounds the alarm that putting module-admin credentials in a transaction is a highly sensitive operation which should not call 3rd party code if it can help it, and instead wait for a safe transaction in which to do so. 
