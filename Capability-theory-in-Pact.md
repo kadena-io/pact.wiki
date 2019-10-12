@@ -270,22 +270,37 @@ Pact code is guaranteed to terminate by
 - not allowing anonymous lambdas -- all lambdas must be declared in module code
 - resolving all references at module load, failing on any cycle
 
-However, there are two cases where a module can execute code that has not been resolved at runtime:
+However, there are two cases where a module can execute "dynamic" code that has not been previously resolved at runtime:
 
-1. Keyset predicate evaluation. Custom keyset predicates are stored as a bare string and evaluated in `enforce-keyset` as an application of the indicated function.
-2. User guard evaluation. User guards can be read from the database or constructed externally, and are evaluated by-name as the application of the indicated function.
+1. **Keyset predicate evaluation**. Custom keyset predicates are stored as a bare string and evaluated in `enforce-keyset` as an application of the indicated function.
+2. **User guard evaluation**. User guards can be read from the database or constructed externally, and are evaluated by-name as the application of the indicated function.
 
 In both cases, they are run in a special context that tests the call stack for a repeated occurrence of the application function name, and fails if found.
 
 Thus Pact enforces termination in all cases.
 
-## Safety in execution of _g_
+## Safety in evaluation of _g_
 
 The guard function _g_, when evaluated, runs as a "normal" application of _d_ as a function with _P_ for arguments. The invariants for safe execution of this function are:
 
 ### Termination
 
 Generally this is implied by being a "normal" application in a module, thus as standard Pact module code.
+
+### Acquire and "manual" install (`install-capability`) in-module only.
+
+The ability to bring a capability into scope, either managed or call-stack, is restricted to in-module code only. 
+
+For acquisition, this guarantees that any state-mutating code guarded by `with-capability` cannot escape the confines of the declaring module. Otherwise, the authority granted by the capability is unknowable.
+
+For installation, this ensures that the scenarios in which a managed capability is installed are only:
+
+1. Module code controlled by the author
+2. Installation via inclusion in _W_.
+
+#2 is essential as it allows the end-user who might be affected by the capability to control how and if it is installed. Obviously, #2 will fail if for some reason this install cannot be achieved.
+
+As "unscoped" capabilities, the goal here is to prevent a capability from being installed by untrusted code. Having said that, examples of safe usages of #1 are not known at this time, but the in-module restriction means that if one emerges, it's possible, and otherwise module authors can simply avoid it. (It is also useful for testing to install capabilities by acquiring module admin).  
 
 ### Prevention of acquire or install.
 
@@ -296,8 +311,52 @@ Acquire or install of _c* d_ both change the state of _R_:
 
 If during this operation, a nested acquire or install were to happen:
 
-1. A nested install within an outer acquire would violate the scope implied by the outer acquire, where the nested install would persist after the outer acquire goes out of scope.
+1. A nested install within an outer acquire would **violate the scope implied by the outer acquire**, as the nested install would persist after the outer acquire goes out of scope.
 2. A nested install within an outer install has no obvious defects.
 3. A nested acquire in an outer acquire would allow protected state-mutating activity scoped by the nested acquire to occur, while we were trying to see if we can acquire the outer capability, presumably guarding some other state-mutating activity. Reasoning about state in this scenario is unsatisfying at a minimum and possibly incoherent. It is if nothing else inelegant, although the stack scope would probably be unharmed.
 4. A nested acquire within an outer install has the same concerns as #2 about executing some state-modifying activity in the body of the install.
 
+Since some issue above applies in either nested install (#1) or acquire (#3, #4), install and acquire are prevented while executing _g_. This is accomplished by testing for a `defcap` in the call stack when either `install-capability` or `require-capability` are invoked.
+
+Obviously, this is what `compose-capability` is for, importing some other capability into the scope of the outer capability. `compose-capability` has the reverse invariant that it can only be invoked within a `defcap` execution, using the same call-stack-checking mechanism.
+
+### Safety of `require-capability`
+
+`require-capability` does not affect _R_, as it simply fails if it does not find the indicated capability in _S<sub>A</sub>_. It also does not mutate state. 
+
+It is therefore safe in any context, acquire or install, as requiring within _g_ does not produce any unwanted effects. It is more logical to compose instead of require in _g_, but it is otherwise harmless, and there are perhaps scenarios where testing without acquiring is correct. Plus as we will see, require is useful in user guards, which may be tested in the context of _g_.
+
+## Safety in dynamic code
+
+As noted above, there are two places where code is dynamically evaluated. While user guards are the more relevant case, anything said about user guards can easily apply to keyset predicates, as they execute in identical contexts:
+
+- The evaluation context is **pure**, which means the code cannot mutate state.
+- As noted above, termination is operationally guaranteed.
+
+### Acquire/install unsafe in dynamic code
+
+As acquire and install cause execution of _g_, they are unsafe in dynamic code:
+
+1. **Unsafe failures due to purity violations.** Dynamic code is run in a pure context, whereas _g_ is not thus restricted. The outer context of dynamic execution will cause impure code in _g_ to fail.
+
+2. **Unsafe failures if evaluated in _g_**. If _g_ tests a user guard or keyset predicate that attempts to acquire or install, the dynamic code will fail due to the restrictions above on acquire or install in _g_. 
+
+TODO: this is not enforced currently. Dynamic code should be noted as such in the call stack, so that it can be detected and always fail upon embedded acquire or install.  
+
+#### "Semantic safety"
+Note that here, "unsafe" refers to a slightly different notion of safety which we will call "semantic safety": an unexpected failure in dynamic code renders the intention of the dynamic code inoperable, in a way that would otherwise be undetectable during module load and potentially testing. In other words, the real safety here is **totality**, where the cases of the dynamic code failing are feasible to enumerate. 
+
+This note is here because "safety" when talking about capabilities often refers to avoiding exploits like privilege escalation. In this context it is more about having total semantics for a user guard or keyset predicate.
+
+### Require safe in dynamic code
+
+For the same reasons that require is safe in _g_, it is safe in dynamic code:
+
+- Purity is ensured, as require is pure and without any effects on the capability state. 
+- Termination and "semantic safety" are ensured, as _g_ is never invoked when requiring.
+
+## Notes on runtime vs compile-time safety
+
+None of the enforcements in this section are currently detected at compile time, as there is no type-level representation of capabilities to guide it; while Pact's compilation could detect immediate violations, it cannot detect violations in linked code, even if it is in the same module. Therefore it is not currently possible to do this. 
+
+Instead, runtime guarantees ensure that simple coverage of impacted code will immediately cause failure if these invariants are violated. 
