@@ -178,11 +178,13 @@ The slot for *c<sub>M</sub>\* d* is replaced with the *c'<sub>M</sub>\* d* resul
 
 In a situation where a capability slot of matching domain *d* was found but none succeeded, the acquire operation fails.
 
-### No match: run *g*
+### No match on managed: acquire fails
 
-If no managed slot was found of domain *d*, *g* is executed to validate acquisition.
+If *d* is managed but nothing was installed for *d*, acquire fails.
 
-NB: if *d* is for a managed capability, not finding a managed match should result in acquisition failure. TODO
+### No match on non-managed: run *g*
+
+If *d* is not managed, *g* is executed to validate acquisition.
 
 ### Successful acquire.
 If *m* or *g* succeeds, a new slot containing *c\*<sub>A</sub> d* is added to S<sub>A</sub>, and the body is executed.
