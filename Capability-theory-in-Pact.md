@@ -224,13 +224,25 @@ Note that since managed capabilities can only be installed once, those installed
 
 A module admin capability  _m a_ is an **automatically acquired and managed** capability such that acquisition results in automatic install and the capability effectively remains in scope for the rest of the transaction.
 
-### Automatic acquisition
+### Automatic acquisition and management
 
 Module admin is automatic in the following scenarios:
 
 - Module upgrade.
 - Direct access to module tables.
 - Invocation of a module guard outside of module code.
+
+### Reference construction, installation
+
+Reference _c* a<sub>n</sub>_ is constructed. If a slot is already installed, acquisition is trivially successful (ie, a trivial _m_ function). If not, a new slot for _c* a<sub>n</sub>_ is constructed, and guard is tested.
+
+### Guard execution
+
+For keysets, this is simply enforcing the keyset. For governance function _g_, the function is evaluated. 
+
+TODO since there is no formulation of a capability reference in Pact syntax to reference admin, there is no way to bind a signer to module admin, so a key with some other capability won't match this test. 
+
+On success, slot for _c* a<sub>n</sub>_ is installed (added to _S<sub>M</sub>_) **and** acquired (pushed onto _S<sub>A</sub>). The capability reference is also added to "seen" collection C*<sub>M</sub>. 
 
 ### Manual acquistion/require impossible
 
