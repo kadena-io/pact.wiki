@@ -1,4 +1,4 @@
-## Definitions
+# Definitions
 
 ### "Standard" capability
 Definition of standard capability *sc* of domain *d*, which is the name of the `defcap` whose parameters are *P* and defines the predicate/"guard" function *g*, which can compose/"import" other capabilities *C<sub>I</sub>*. 
@@ -261,3 +261,43 @@ Any attempt to allow extra-module code to have a mechanism to acquire module adm
 We note that third-party exploits of module admin are very hard to pull off, and indeed can only happen if the admin transaction calls into third-party code which is ready to enact the exploit (which would fail in any normal transaction and draw attention to itself, as there is no way to detect that module admin is acquired).
 
 Finally, this firmly sounds the alarm that putting module-admin credentials in a transaction is a highly sensitive operation which should not call 3rd party code if it can help it, and instead wait for a safe transaction in which to do so. 
+
+# Runtime Safety
+
+## Termination
+
+Pact code is guaranteed to terminate by 
+- not allowing anonymous lambdas -- all lambdas must be declared in module code
+- resolving all references at module load, failing on any cycle
+
+However, there are two cases where a module can execute code that has not been resolved at runtime:
+
+1. Keyset predicate evaluation. Custom keyset predicates are stored as a bare string and evaluated in `enforce-keyset` as an application of the indicated function.
+2. User guard evaluation. User guards can be read from the database or constructed externally, and are evaluated by-name as the application of the indicated function.
+
+In both cases, they are run in a special context that tests the call stack for a repeated occurrence of the application function name, and fails if found.
+
+Thus Pact enforces termination in all cases.
+
+## Safety in execution of _g_
+
+The guard function _g_, when evaluated, runs as a "normal" application of _d_ as a function with _P_ for arguments. The invariants for safe execution of this function are:
+
+### Termination
+
+Generally this is implied by being a "normal" application in a module, thus as standard Pact module code.
+
+### Prevention of acquire or install.
+
+Acquire or install of _c* d_ both change the state of _R_:
+
+- acquire pushes a slot for _c* d_ onto _S<sub>A</sub>.
+- install adds a slot for _c* d_ to _S<sub>M</sub>_ and adds _c* d_ to "seen" _C*<sub>M</sub>_.
+
+If during this operation, a nested acquire or install were to happen:
+
+1. A nested install within an outer acquire would violate the scope implied by the outer acquire, where the nested install would persist after the outer acquire goes out of scope.
+2. A nested install within an outer install has no obvious defects.
+3. A nested acquire in an outer acquire would allow protected state-mutating activity scoped by the nested acquire to occur, while we were trying to see if we can acquire the outer capability, presumably guarding some other state-mutating activity. Reasoning about state in this scenario is unsatisfying at a minimum and possibly incoherent. It is if nothing else inelegant, although the stack scope would probably be unharmed.
+4. A nested acquire within an outer install has the same concerns as #2 about executing some state-modifying activity in the body of the install.
+
