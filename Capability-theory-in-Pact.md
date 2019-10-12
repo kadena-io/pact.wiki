@@ -326,6 +326,8 @@ Obviously, this is what `compose-capability` is for, importing some other capabi
 
 It is therefore safe in any context, acquire or install, as requiring within _g_ does not produce any unwanted effects. It is more logical to compose instead of require in _g_, but it is otherwise harmless, and there are perhaps scenarios where testing without acquiring is correct. Plus as we will see, require is useful in user guards, which may be tested in the context of _g_.
 
+This is a happy conclusion, as requiring capabilities in user guards are useful for certain scenarios, like allowing modules to pay gas for some external user: the external user can indicate some account that is controlled by a user guard that tests for a capability in the foreign module, which has been installed by the external user in _W_.
+
 ## Safety in dynamic code
 
 As noted above, there are two places where code is dynamically evaluated. While user guards are the more relevant case, anything said about user guards can easily apply to keyset predicates, as they execute in identical contexts:
