@@ -240,13 +240,13 @@ Reference _c* a<sub>n</sub>_ is constructed. If a slot is already installed, acq
 
 For keysets, this is simply enforcing the keyset. For governance function _g_, the function is evaluated. 
 
-TODO since there is no formulation of a capability reference in Pact syntax to reference admin, there is no way to bind a signer to module admin, so a key with some other capability won't match this test. 
+On success, slot for _c* a<sub>n</sub>_ is installed (added to _S<sub>M</sub>_) **and** acquired (pushed onto _S<sub>A</sub>_). The capability reference is also added to "seen" collection _C*<sub>M</sub>_. 
 
-On success, slot for _c* a<sub>n</sub>_ is installed (added to _S<sub>M</sub>_) **and** acquired (pushed onto _S<sub>A</sub>). The capability reference is also added to "seen" collection C*<sub>M</sub>. 
-
-### Manual acquistion/require impossible
+### Manual acquistion/require/reference not currently possible
 
 Currently there is no way to manually acquire module admin. Whether the mechanism is keyset or cap-based governance, while it is possible to **replicate** governance in a separate capability, it is currently impossible to **directly reference** module admin in code.
+
+TODO without this, there is no way to bind a signer to module admin, so a key with some other capability won't match this test. It is possible that the syntax for caps in _W_ should admit a special syntax for indicating _c* a<sub>n</sub>_, namely the bare module name. This could also suffice for other uses needing a module admin reference.
 
 ### Automatic management
 
