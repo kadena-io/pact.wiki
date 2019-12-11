@@ -16,7 +16,7 @@ echo ". $HOME/.nix-profile/etc/profile.d/nix.sh" >> ~/.bash_profile
 
 If you are using a different shell, change `.bash_profile` to the appropriate startup script for your shell.
 
-After you have installed nix, if the /etc/nix directory does not exist, create it (as root).  Then put the following lines in your /etc/nix/nix.conf file:
+After you have installed nix, if the `/etc/nix` directory does not exist, create it (as root).  Then put the following lines in your `/etc/nix/nix.conf` file:
 
 ```
 substituters = http://nixcache.kadena.io https://nixcache.reflex-frp.org https://cache.nixos.org/
