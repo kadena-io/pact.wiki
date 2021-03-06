@@ -19,8 +19,8 @@ If you are using a different shell, change `.bash_profile` to the appropriate st
 After you have installed nix, if the `/etc/nix` directory does not exist, create it (as root).  Then put the following lines in your `/etc/nix/nix.conf` file:
 
 ```
-substituters = http://nixcache.kadena.io https://cache.nixos.org/
-trusted-public-keys = kadena-cache.local-1:8wj8JW8V9tmc5bgNNyPM18DYNA1ws3X/MChXh1AQy/Q= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+substituters = https://nixcache.chainweb.com https://cache.nixos.org/
+trusted-public-keys = nixcache.chainweb.com:FVN503ABX9F8x8K0ptnc99XEz5SaA4Sks6kNcZn2pBY= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
 ```
 
 ## Restarting the Nix Daemon
