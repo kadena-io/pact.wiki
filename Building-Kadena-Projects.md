@@ -21,6 +21,7 @@ After you have installed nix, if the `/etc/nix` directory does not exist, create
 ```
 substituters = https://nixcache.chainweb.com https://cache.nixos.org/
 trusted-public-keys = nixcache.chainweb.com:FVN503ABX9F8x8K0ptnc99XEz5SaA4Sks6kNcZn2pBY= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+experimental-features = nix-command flakes
 ```
 
 ## Restarting the Nix Daemon
